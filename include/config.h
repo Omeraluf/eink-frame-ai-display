@@ -10,7 +10,7 @@
 #define FRAME_BYTES  (FRAME_WIDTH * FRAME_HEIGHT / 8) // 48000
 
 // Daily refresh time, local time
-#define WAKE_HOUR   10
+#define WAKE_HOUR   0
 #define WAKE_MINUTE 0
 // POSIX TZ for Asia/Jerusalem (DST from the Friday before the last Sunday of March to the last Sunday of October)
 #define TIMEZONE    "IST-2IDT,M3.4.4/26,M10.5.0"

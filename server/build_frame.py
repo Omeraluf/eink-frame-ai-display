@@ -1,4 +1,4 @@
-"""Build today's frame for the e-paper board.
+"""Build the frame for the e-paper board: today's, or tomorrow's when run in the evening.
 
 Usage: .venv/bin/python server/build_frame.py [--date YYYY-MM-DD] [--style "..."]
                                               [--calendar important|week|off] [--mode art|photo]
@@ -100,7 +100,7 @@ def text_lines(cfg: dict, day: dt.date, forecast, calendar: list[str]) -> list[L
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", type=dt.date.fromisoformat, help="override today's date")
+    parser.add_argument("--date", type=dt.date.fromisoformat, help="override the frame's date")
     parser.add_argument("--style", help="override the art style for this run")
     parser.add_argument("--mode", choices=["art", "photo"], help="force generated art or a photo")
     parser.add_argument("--calendar", choices=["important", "week", "off"],
@@ -108,7 +108,9 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config()
-    day = args.date or dt.datetime.now(ZoneInfo(cfg["timezone"])).date()
+    now = dt.datetime.now(ZoneInfo(cfg["timezone"]))
+    evening = now.time() >= dt.time.fromisoformat(cfg["next_day_from"])
+    day = args.date or now.date() + dt.timedelta(days=evening)  # the board shows it at midnight
     size = canvas_size(cfg["orientation"])
     out = ROOT / cfg["output_dir"]
     out.mkdir(exist_ok=True)

@@ -3,6 +3,7 @@
 timezone = "Asia/Jerusalem"
 orientation = "portrait"   # "portrait" (frame stood upright) or "landscape"
 output_dir = "out"         # frame.bin, preview.png and art.png land here, relative to the repo root
+next_day_from = "16:00"    # builds from this local time on are for tomorrow (the board shows them at midnight)
 
 [weather]
 location = "Ramat Gan"
@@ -69,7 +70,7 @@ prompt = "Redraw this exact photo as a detailed graphite pencil sketch on white 
 mode = "important"         # "important" (one event), "week" (next few events) or "off"
 lookahead_days = 7
 important_marker = "!"     # put this in an event title to make it the one shown
-shown_at = "10:00"         # the board's refresh time: earlier events that day are skipped
+shown_at = "00:00"         # the board's refresh time: earlier events that day are skipped
 max_chars = 30             # longer titles are cut with "…"
 max_lines = 5              # week mode
 

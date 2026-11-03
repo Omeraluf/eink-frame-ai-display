@@ -244,7 +244,7 @@ uint64_t secondsUntilNextWake(bool timerWake) {
   target.tm_sec = 0;
   time_t next = mktime(&target);
   long minAhead = timerWake ? EARLY_WAKE_MARGIN_S : 60;
-  if (next - now < minAhead) {
+  while (next - now < minAhead) { // twice when an early wake lands before midnight
     target.tm_mday += 1; // mktime normalizes month ends and DST changes
     target.tm_isdst = -1;
     next = mktime(&target);

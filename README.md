@@ -1,6 +1,6 @@
 # TRMNL e-ink AI frame
 
-A **TRMNL 7.5" (OG) DIY kit** turned into a daily art frame. Every morning a server on GitHub Actions builds a new 1-bit 800×480 picture and publishes it to GitHub Pages. At 10:00 Israel time the board wakes up, downloads it, shows it and goes back to deep sleep. No computer needs to be on.
+A **TRMNL 7.5" (OG) DIY kit** turned into a daily art frame. Every evening a server on GitHub Actions builds the next day's 1-bit 800×480 picture and publishes it to GitHub Pages. At midnight Israel time the board wakes up, downloads it, shows it and goes back to deep sleep. No computer needs to be on.
 
 ## What the frame shows
 
@@ -47,7 +47,7 @@ If a source fails, the frame is still built: without weather or the event, with 
 | `server/frame.py` | Canvas size and encoding to the board's format |
 | `server/fonts/` | Special Elite (date, weather), Amatic SC (calendar, has Hebrew), Permanent Marker (unused) |
 | `server/secrets.toml` | Cloudflare and Google Calendar credentials for local runs. **Gitignored** |
-| `.github/workflows/build-frame.yml` | Daily build at 05:00 UTC, deployed to GitHub Pages |
+| `.github/workflows/build-frame.yml` | Evening build of tomorrow's frame, deployed to GitHub Pages |
 | `photos/` | Resized copies of your photos, used by photo mode |
 | `tools/sync_photos.py` | Resizes originals from `images/photos/` into `photos/` |
 | `tools/gallery.py` | Renders every art style as the frame would show it, into an HTML page |
@@ -58,7 +58,7 @@ If a source fails, the frame is still built: without weather or the event, with 
 
 ## Running on GitHub
 
-- **Daily:** 05:00 UTC (08:00 Israel summer time, 07:00 winter). The board reads at 10:00, which leaves room for GitHub's scheduler running late.
+- **Daily:** three tries each evening (from 18:23 Israel winter time / 19:23 summer) build tomorrow's frame. The board reads at 00:00, which leaves room for GitHub's scheduler running late. Any build from 16:00 on (`next_day_from` in `config.toml`) is for tomorrow; earlier ones are for today.
 - **Now:** Actions tab → *Build daily frame* → *Run workflow*, then press button 1. Pushing changes under `server/` or `photos/` also triggers a run.
 - **Output:** `https://omeraluf.github.io/eink-frame-ai-display/` serves `frame.bin`, `preview.png`, `art.png` (reused if tomorrow's generation fails) and `last_photo.txt`.
 - **Secrets** (Settings → Secrets and variables → Actions): `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `GOOGLE_ICAL_URL`.
