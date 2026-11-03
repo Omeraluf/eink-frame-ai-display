@@ -110,6 +110,25 @@ def from_cloudflare(cfg: dict, prompt: str) -> Image.Image | None:
     return None
 
 
+def event_scene(cfg: dict, title: str) -> str | None:
+    """A short English scene for a calendar event title in any language, from a Cloudflare text model."""
+    creds = cloudflare_credentials()
+    if creds is None:
+        print("Art: no Cloudflare credentials")
+        return None
+    url = CLOUDFLARE_API.format(account=creds[0], model=cfg["model"])
+    messages = [{"role": "system", "content": cfg["instruction"]}, {"role": "user", "content": title}]
+    headers = {"Authorization": f"Bearer {creds[1]}", "Content-Type": "application/json"}
+    try:
+        req = urllib.request.Request(url, json.dumps({"messages": messages}).encode(), headers)
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            scene = json.load(resp)["result"]["response"].strip().strip('".').strip()
+        return scene or None
+    except Exception as e:
+        print(f"Art: event scene failed: {e}")
+        return None
+
+
 def from_photo(cfg: dict, prompt: str, photo: Path) -> Image.Image | None:
     """Redraw one of the user's photos with Cloudflare's image-editing model (FLUX.2 klein)."""
     creds = cloudflare_credentials()

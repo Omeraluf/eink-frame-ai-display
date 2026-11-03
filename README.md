@@ -6,6 +6,7 @@ A **TRMNL 7.5" (OG) DIY kit** turned into a daily art frame. Every evening a ser
 
 - **Art:** an AI illustration (Cloudflare Workers AI, Flux-schnell) in one of 12 black-and-white styles. Pencil sketch appears every other day, and the others take turns. The prompt follows today's weather and season, so partly cloudy days get clouds and rainy days get rain.
 - **Your photos** (about 1 refresh in 3, chosen at random): a random photo from `photos/`, redrawn as a pencil sketch by an image-editing model (FLUX.2 klein). The same photo never comes up twice in a row.
+- **Your calendar event, illustrated** (about half the refreshes that have an event): a small text model on Cloudflare (Llama 3.3) turns the event title, Hebrew or English, into a short scene, which replaces the daily scene in the art prompt. Style and weather stay the same, so a dentist appointment on a cloudy day becomes a dentist under clouds. Tune it in `[art.event]` in `config.toml`.
 - **Text**, written into empty sky when the picture has some, otherwise in the bottom-right corner with a white outline:
   - Weather for Ramat Gan: high / low and conditions (Open-Meteo).
   - Date as DD.MM.

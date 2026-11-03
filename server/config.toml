@@ -51,6 +51,12 @@ model = "@cf/black-forest-labs/flux-1-schnell"  # free daily allowance on Worker
 steps = 8                  # 1-8, more is better quality
 retries = 3
 
+[art.event]
+# When the frame shows a calendar event, some refreshes illustrate it instead of the daily scene
+chance = 0.5               # probability a refresh with an event illustrates it (the rest: photo or normal art)
+model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"  # Cloudflare text model, turns the title into a scene
+instruction = "Turn a calendar event title (any language) into one short English scene for an illustration, max 15 words: only the people, objects and place. No weather, sky, season or time of day, and no text, letters or signs. Reply with the scene only."
+
 [art.pollinations]
 retries = 6                # free tier allows 1 image per 45 s, so retries wait that long
 watermark_crop = 40        # extra pixels requested and cut off the bottom (Pollinations logo)
