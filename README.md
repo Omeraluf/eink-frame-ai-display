@@ -101,7 +101,7 @@ To test on the board without GitHub, serve it (`python3 -m http.server 8000 --di
 pio run -t upload
 pio device monitor   # logs
 ```
-The upload port is `/dev/cu.usbmodem1401` in `platformio.ini`. Deep sleep switches off USB, which is why the reset comes first.
+The upload port in `platformio.ini` matches any `/dev/cu.usbmodem*`, since the number changes with the USB socket. Deep sleep switches off USB, which is why the reset comes first.
 
 **Compare art styles:** `.venv/bin/python tools/gallery.py` writes `out/gallery/index.html`. It uses about 24 images of the free Cloudflare allowance (10,000 neurons a day).
 
@@ -111,7 +111,7 @@ The upload port is `/dev/cu.usbmodem1401` in `platformio.ini`. Deep sleep switch
 
 ```sh
 (cd backup && shasum -a 256 -c trmnl_factory_16MB.sha256)
-esptool.py --chip esp32s3 --port /dev/cu.usbmodem1401 write_flash 0x0 backup/trmnl_factory_16MB.bin
+esptool.py --chip esp32s3 --port /dev/cu.usbmodem* write_flash 0x0 backup/trmnl_factory_16MB.bin
 ```
 
 ## Ideas not done yet
