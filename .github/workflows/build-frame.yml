@@ -1,21 +1,18 @@
 name: Build daily frame
 
 on:
-  # GitHub delays scheduled runs and sometimes drops them (worst at the top of the hour),
-  # so there are three evening tries that build tomorrow's frame before the board reads
-  # at 00:00 Israel time. Later tries skip if tomorrow's frame is already published.
-  # UTC times; Israel is UTC+2 (winter) / +3. All must stay after next_day_from in config.toml.
   schedule:
-    - cron: "23 16 * * *" # 18:23 winter / 19:23 summer
-    - cron: "47 17 * * *" # 19:47 / 20:47
-    - cron: "11 19 * * *" # 21:11 / 22:11
-  workflow_dispatch: # "Run workflow" button on the Actions tab
+    - cron: "23 16 * * *"
+    - cron: "47 17 * * *"
+    - cron: "11 19 * * *"
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["server/**", "photos/**", "requirements.txt", ".github/workflows/build-frame.yml"]
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -31,16 +28,26 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
+
     steps:
-      # Scheduled backup runs stop here once tomorrow's frame is live; manual and push runs always build
-      - name: Check whether tomorrow's frame is already published
+      - name: Check target date
         id: check
         run: |
-          tomorrow=$(TZ=Asia/Jerusalem date -d tomorrow +%F)
-          built=$(curl -sf "$SITE/built.txt" || true)
-          echo "tomorrow=$tomorrow live=$built"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$built" = "$tomorrow" ]; then
+          export TZ=Asia/Jerusalem
+          now=$(date +%H)
+          target=$(date +%F)
+
+          if [ "$now" -ge 16 ]; then
+            target=$(date -d tomorrow +%F)
+          fi
+
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+          built=$(curl -sf --max-time 20 "$SITE/built.txt?run=$GITHUB_RUN_ID" || true)
+          echo "target=$target live=$built"
+
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$built" = "$target" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -56,7 +63,6 @@ jobs:
       - run: pip install -r requirements.txt
         if: steps.check.outputs.skip != 'true'
 
-      # Yesterday's artwork (fallback if generation fails) and last photo (avoid repeats)
       - name: Restore state from the live site
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -70,13 +76,37 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           GOOGLE_ICAL_URL: ${{ secrets.GOOGLE_ICAL_URL }}
-        run: python server/build_frame.py
+        run: python server/build_frame.py --date '${{ steps.check.outputs.target }}'
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.check.outputs.skip != 'true'
         with:
           path: out
 
+      - name: Wait for uploaded artifact
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -q '[0-9]'; then
+              echo "Artifact is ready"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Pages artifact did not become available"
+          exit 1
+
       - id: deploy
         if: steps.check.outputs.skip != 'true'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
