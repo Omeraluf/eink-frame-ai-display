@@ -1,10 +1,11 @@
 name: Build daily frame
 
 on:
-  schedule:
-    - cron: "23 16 * * *"
-    - cron: "47 17 * * *"
-    - cron: "11 19 * * *"
+    schedule:
+    - cron: "07 14 * * *"
+    - cron: "23 14 * * *"
+    - cron: "47 15 * * *"
+    - cron: "11 17 * * *"
   workflow_dispatch:
   push:
     branches: [main]
