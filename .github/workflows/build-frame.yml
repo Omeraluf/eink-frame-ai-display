@@ -1,12 +1,21 @@
+
 name: Build daily frame
 
 on:
   schedule:
-    - cron: "07 14 * * *"
-    - cron: "23 14 * * *"
-    - cron: "47 15 * * *"
-    - cron: "11 17 * * *"
+    - cron: "07 23 * * *"
+    - cron: "23 5 * * *"
+    - cron: "47 10 * * *"
+    - cron: "11 15 * * *"
   workflow_dispatch:
+    inputs:
+      frame_date:
+        description: "Which day's frame to publish"
+        type: choice
+        options:
+          - tomorrow
+          - today
+        default: tomorrow
   push:
     branches: [main]
     paths: ["server/**", "photos/**", "requirements.txt", ".github/workflows/build-frame.yml"]
@@ -34,21 +43,28 @@ jobs:
     steps:
       - name: Check target date
         id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FRAME_DATE: ${{ inputs.frame_date }}
         run: |
           export TZ=Asia/Jerusalem
           now=$(date +%H)
-          target=$(date +%F)
+          target=$(date -d tomorrow +%F)
 
-          if [ "$now" -ge 16 ]; then
-            target=$(date -d tomorrow +%F)
+          if [ "$EVENT_NAME" = "schedule" ] && [ "$now" = "00" ]; then
+            target=$(date +%F)
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$FRAME_DATE" = "today" ]; then
+            target=$(date +%F)
           fi
 
           echo "target=$target" >> "$GITHUB_OUTPUT"
 
-          built=$(curl -sf --max-time 20 "$SITE/built.txt?run=$GITHUB_RUN_ID" || true)
+          built=$(curl -sf --max-time 20 "$SITE/built.txt?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)
           echo "target=$target live=$built"
 
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$built" = "$target" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] && [[ "$built" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$built" == "$target" || "$built" > "$target" ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
